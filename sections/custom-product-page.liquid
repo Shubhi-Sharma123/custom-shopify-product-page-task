@@ -1,0 +1,268 @@
+<section
+  id="ProductCustom-{{ section.id }}"
+  class="product-custom"
+  data-section="{{ section.id }}"
+  data-btn-text="{{ section.settings.add_to_cart_label | default: 'Add to Cart' | escape }}"
+  data-money-format="{{ shop.money_format | escape }}"
+  style="
+    --bg-color: {{ section.settings.bg_color }};
+    --text-color: {{ section.settings.text_color }};
+    --btn-bg: {{ section.settings.button_bg }};
+    --btn-color: {{ section.settings.button_text }};
+  "
+>
+  <div class="product-custom__wrap">
+    {% if product != blank %}
+      {% assign active_variant = product.selected_or_first_available_variant %}
+      {% assign hero_media = active_variant.featured_media | default: product.featured_media %}
+
+      <div class="product-custom__layout{% if section.settings.media_position == 'right' %} product-custom__layout--media-right{% endif %}">
+        <div class="product-custom__media">
+          <div class="product-custom__main-img-box">
+            {% if hero_media != blank %}
+              <img
+                id="ProductHeroImg-{{ section.id }}"
+                class="product-custom__main-img"
+                src="{{ hero_media | image_url: width: 1000 }}"
+                alt="{{ hero_media.alt | default: product.title | escape }}"
+                width="{{ hero_media.width }}"
+                height="{{ hero_media.height }}"
+              >
+            {% else %}
+              <p>No image available</p>
+            {% endif %}
+          </div>
+
+          {% if section.settings.show_thumbnails and product.media.size > 1 %}
+            <div class="product-custom__thumbs">
+              {% for item in product.media %}
+                {% if item.media_type == 'image' %}
+                  {% assign current_thumb = false %}
+                  {% if hero_media and item.id == hero_media.id %}
+                    {% assign current_thumb = true %}
+                  {% endif %}
+                  <button
+                    type="button"
+                    class="product-custom__thumb{% if current_thumb %} is-active{% endif %}"
+                    data-img-url="{{ item | image_url: width: 1000 }}"
+                    data-img-alt="{{ item.alt | default: product.title | escape }}"
+                  >
+                    <img
+                      src="{{ item | image_url: width: 180 }}"
+                      alt="{{ item.alt | default: product.title | escape }}"
+                      width="90"
+                      height="90"
+                      loading="lazy"
+                    >
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="product-custom__info">
+          {% if section.settings.show_vendor and product.vendor != blank %}
+            <p class="product-custom__vendor">{{ product.vendor | escape }}</p>
+          {% endif %}
+
+          <h1 class="product-custom__title">{{ product.title | escape }}</h1>
+
+          <div class="product-custom__pricing">
+            <span id="ProductPrice-{{ section.id }}" class="product-custom__price">
+              {{ active_variant.price | money }}
+            </span>
+
+            {% assign on_sale = false %}
+            {% if active_variant.compare_at_price > active_variant.price %}
+              {% assign on_sale = true %}
+            {% endif %}
+
+            <span
+              id="ProductComparePrice-{{ section.id }}"
+              class="product-custom__compare{% unless on_sale %} is-hidden{% endunless %}"
+            >
+              {% if on_sale %}
+                {{ active_variant.compare_at_price | money }}
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="product-custom__variants">
+            {% unless product.has_only_default_variant %}
+              {% for option in product.options_with_values %}
+                {% assign opt_idx = forloop.index0 %}
+                <fieldset class="product-custom__option-group">
+                  <legend class="product-custom__option-title">
+                    {{ option.name | escape }}:
+                    <span class="product-custom__option-current" data-opt-display="{{ opt_idx }}">
+                      {{ active_variant.options[opt_idx] | escape }}
+                    </span>
+                  </legend>
+
+                  <div class="product-custom__option-list">
+                    {% for val in option.values %}
+                      {% assign picked = false %}
+                      {% if active_variant.options[opt_idx] == val %}
+                        {% assign picked = true %}
+                      {% endif %}
+                      <button
+                        type="button"
+                        class="product-custom__option-btn{% if picked %} is-selected{% endif %}"
+                        data-opt-index="{{ opt_idx }}"
+                        data-opt-value="{{ val | escape }}"
+                      >
+                        {{ val | escape }}
+                      </button>
+                    {% endfor %}
+                  </div>
+                </fieldset>
+              {% endfor %}
+            {% endunless %}
+
+            <label for="ProductVariantSelect-{{ section.id }}" class="visually-hidden">Variant</label>
+            <select
+              id="ProductVariantSelect-{{ section.id }}"
+              class="product-custom__select{% unless product.has_only_default_variant %} visually-hidden{% endunless %}"
+            >
+              {% for v in product.variants %}
+                <option
+                  value="{{ v.id }}"
+                  {% if v.id == active_variant.id %}
+                    selected
+                  {% endif %}
+                >
+                  {{ v.title | escape }} - {{ v.price | money }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="product-custom__actions">
+            {% if section.settings.show_quantity %}
+              <div class="product-custom__qty-box">
+                <label for="ProductQty-{{ section.id }}" class="product-custom__qty-label">Qty</label>
+                <input
+                  id="ProductQty-{{ section.id }}"
+                  type="number"
+                  class="product-custom__qty-input"
+                  value="1"
+                  min="1"
+                >
+              </div>
+            {% endif %}
+
+            <button
+              id="ProductAddBtn-{{ section.id }}"
+              type="button"
+              class="product-custom__add-btn"
+              data-variant-id="{{ active_variant.id }}"
+              {% unless active_variant.available %}
+                disabled
+              {% endunless %}
+            >
+              <span id="ProductAddBtnLabel-{{ section.id }}">
+                {% if active_variant.available %}
+                  {{ section.settings.add_to_cart_label | default: 'Add to Cart' | escape }}
+                {% else %}
+                  Sold Out
+                {% endif %}
+              </span>
+            </button>
+          </div>
+
+          <p id="ProductNotice-{{ section.id }}" class="product-custom__notice" aria-live="polite"></p>
+
+          {% if section.settings.show_description and product.description != blank %}
+            <div class="product-custom__desc">
+              {{ product.description }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <script type="application/json" id="ProductData-{{ section.id }}">
+        {{ product | json }}
+      </script>
+    {% else %}
+      <p>No product assigned to this template.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Custom Product Page",
+  "settings": [
+    {
+      "type": "select",
+      "id": "media_position",
+      "label": "Gallery side on desktop",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show vendor",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_thumbnails",
+      "label": "Show thumbnails",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quantity",
+      "label": "Show quantity input",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Show description",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "add_to_cart_label",
+      "label": "Button text",
+      "default": "Add to Cart"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Button background",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "button_text",
+      "label": "Button text color",
+      "default": "#ffffff"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Custom Product Page"
+    }
+  ]
+}
+{% endschema %}
